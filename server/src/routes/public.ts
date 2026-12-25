@@ -110,7 +110,7 @@ export function publicRoutes(ctx: AppContext): Router {
     if (!row.password_hash) { res.json({ ok: true }); return; }
     if (!verifyTourPassword(row, input.password)) throw new ApiError(401, 'invalid_password', 'That password is not correct.');
     res.cookie(unlockCookieName(row.id), signValue(unlockPayload(row), config.secret), {
-      httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, path: '/', maxAge: TOUR_UNLOCK_TTL_MS,
+      httpOnly: true, sameSite: config.cookieSameSite, secure: config.cookieSecure, path: '/', maxAge: TOUR_UNLOCK_TTL_MS,
     });
     res.json({ ok: true });
   }));

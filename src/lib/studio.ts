@@ -96,7 +96,7 @@ function openDb(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error('Browser storage could not be opened.'));
-    request.onblocked = () => reject(new Error('Storage upgrade is blocked by another Luxe360 tab. Close the other tab and retry.'));
+    request.onblocked = () => reject(new Error('Storage upgrade is blocked by another Panocraft tab. Close the other tab and retry.'));
   });
 }
 
@@ -190,15 +190,16 @@ export async function exportProjectJson(project: Project): Promise<Blob> {
       hotspots: scene.hotspots, googlePhotoId: scene.googlePhotoId, googleShareLink: scene.googleShareLink
     });
   }
-  return new Blob([JSON.stringify({ format: 'luxe360-project', version: 1, exportedAt: new Date().toISOString(), project: { ...project, scenes } }, null, 2)], { type: 'application/json' });
+  return new Blob([JSON.stringify({ format: 'panocraft-project', version: 1, exportedAt: new Date().toISOString(), project: { ...project, scenes } }, null, 2)], { type: 'application/json' });
 }
 
 export async function importProjectJson(file: File): Promise<Project> {
   if (file.size > 1024 * 1024 * 1024) throw new Error('This project exceeds the 1 GB safety limit.');
   let parsed: any;
   try { parsed = JSON.parse(await file.text()); } catch { throw new Error('The selected file is not valid JSON.'); }
-  if (parsed?.format !== 'luxe360-project' || parsed?.version !== 1 || !Array.isArray(parsed?.project?.scenes)) {
-    throw new Error('This is not a supported Luxee360 Studio project backup.');
+  // Accept both the new Panocraft format id and legacy Luxee360 backups (identical shape).
+  if (!['panocraft-project', 'luxe360-project'].includes(parsed?.format) || parsed?.version !== 1 || !Array.isArray(parsed?.project?.scenes)) {
+    throw new Error('This is not a supported Panocraft project backup. Choose a .panocraft.json or legacy .luxe360.json file.');
   }
   const p = parsed.project;
   const sceneIds = new Set<string>();
@@ -321,7 +322,7 @@ export async function createSampleProject(): Promise<Project> {
 
 function createXmp(width: number, height: number, heading: number) {
   const h = ((heading % 360) + 360) % 360;
-  return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:GPano="http://ns.google.com/photos/1.0/panorama/"><GPano:UsePanoramaViewer>True</GPano:UsePanoramaViewer><GPano:CaptureSoftware>Luxee360 Studio</GPano:CaptureSoftware><GPano:StitchingSoftware>Luxee360 Studio</GPano:StitchingSoftware><GPano:ProjectionType>equirectangular</GPano:ProjectionType><GPano:PoseHeadingDegrees>${h.toFixed(1)}</GPano:PoseHeadingDegrees><GPano:PosePitchDegrees>0.0</GPano:PosePitchDegrees><GPano:PoseRollDegrees>0.0</GPano:PoseRollDegrees><GPano:InitialViewHeadingDegrees>${h.toFixed(1)}</GPano:InitialViewHeadingDegrees><GPano:InitialViewPitchDegrees>0.0</GPano:InitialViewPitchDegrees><GPano:InitialViewRollDegrees>0.0</GPano:InitialViewRollDegrees><GPano:InitialHorizontalFOVDegrees>90.0</GPano:InitialHorizontalFOVDegrees><GPano:FullPanoWidthPixels>${width}</GPano:FullPanoWidthPixels><GPano:FullPanoHeightPixels>${height}</GPano:FullPanoHeightPixels><GPano:CroppedAreaImageWidthPixels>${width}</GPano:CroppedAreaImageWidthPixels><GPano:CroppedAreaImageHeightPixels>${height}</GPano:CroppedAreaImageHeightPixels><GPano:CroppedAreaLeftPixels>0</GPano:CroppedAreaLeftPixels><GPano:CroppedAreaTopPixels>0</GPano:CroppedAreaTopPixels></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
+  return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:GPano="http://ns.google.com/photos/1.0/panorama/"><GPano:UsePanoramaViewer>True</GPano:UsePanoramaViewer><GPano:CaptureSoftware>Panocraft Studio</GPano:CaptureSoftware><GPano:StitchingSoftware>Panocraft Studio</GPano:StitchingSoftware><GPano:ProjectionType>equirectangular</GPano:ProjectionType><GPano:PoseHeadingDegrees>${h.toFixed(1)}</GPano:PoseHeadingDegrees><GPano:PosePitchDegrees>0.0</GPano:PosePitchDegrees><GPano:PoseRollDegrees>0.0</GPano:PoseRollDegrees><GPano:InitialViewHeadingDegrees>${h.toFixed(1)}</GPano:InitialViewHeadingDegrees><GPano:InitialViewPitchDegrees>0.0</GPano:InitialViewPitchDegrees><GPano:InitialViewRollDegrees>0.0</GPano:InitialViewRollDegrees><GPano:InitialHorizontalFOVDegrees>90.0</GPano:InitialHorizontalFOVDegrees><GPano:FullPanoWidthPixels>${width}</GPano:FullPanoWidthPixels><GPano:FullPanoHeightPixels>${height}</GPano:FullPanoHeightPixels><GPano:CroppedAreaImageWidthPixels>${width}</GPano:CroppedAreaImageWidthPixels><GPano:CroppedAreaImageHeightPixels>${height}</GPano:CroppedAreaImageHeightPixels><GPano:CroppedAreaLeftPixels>0</GPano:CroppedAreaLeftPixels><GPano:CroppedAreaTopPixels>0</GPano:CroppedAreaTopPixels></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
 }
 
 function injectXmp(jpeg: Uint8Array, xml: string): Uint8Array {

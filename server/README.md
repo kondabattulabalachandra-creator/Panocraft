@@ -47,8 +47,9 @@ Environment variables (see `.env.example`):
 | `PANOCRAFT_DB_FILE` | `<dataDir>/panocraft.sqlite` | SQLite file override |
 | `PANOCRAFT_SECRET` | auto-generated in `<dataDir>/secret.key` | HMAC secret for tour unlock cookies |
 | `PANOCRAFT_PUBLIC_URL` | derived from request | Public origin used in share/embed URLs (set this in production, e.g. `https://panocraft.example`) |
-| `CORS_ORIGINS` | localhost:5173/4173/4310 | Browser origins allowed to call the API with credentials |
+| `CORS_ORIGINS` | localhost:5173/4173/4310 + `https://kondabattulabalachandra-creator.github.io` | Browser origins allowed to call the API with credentials |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
+| `COOKIE_SAMESITE` | `lax` | Cookie policy for session and tour-unlock cookies: `lax` or `none`; `none` requires `COOKIE_SECURE=true` (otherwise the server warns and falls back to `lax`) |
 | `TRUST_PROXY` | `false` | Set `true` behind one reverse proxy |
 | `MAX_UPLOAD_MB` | `64` | Maximum image upload size |
 | `PANOCRAFT_WEB_DIR` | auto-detected `../dist` | Built frontend directory to serve |
@@ -64,7 +65,7 @@ Environment variables (see `.env.example`):
 ## Security model
 
 - Passwords hashed with `scrypt` (random per-user salt); comparison is constant-time.
-- Sessions: random 256-bit tokens, stored server-side as SHA-256 hashes, 30-day expiry, cookie `pc_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` when `COOKIE_SECURE=true`). Changing the password revokes all sessions.
+- Sessions: random 256-bit tokens, stored server-side as SHA-256 hashes, 30-day expiry, cookie `pc_session` (`HttpOnly`, `SameSite` from `COOKIE_SAMESITE` — `Lax` by default, `Path=/`, `Secure` when `COOKIE_SECURE=true`). Changing the password revokes all sessions. The tour-unlock cookie uses the same policy.
 - CSRF: browsers send `Origin` on cross-origin mutations; requests with a foreign `Origin` are rejected with `403 bad_origin`. CORS is allowlisted and credentials-enabled only for configured origins/same host.
 - Sliding-window rate limits for register, login, asset upload and tour unlock.
 - Output encoding in the server-rendered viewer; JSON state embedded in `<script type="application/json">` with `<` escaped. Scene images and URLs are sanitized server-side (`http`/`https` only; data URLs only for safe base64 images; safe colors only).
@@ -172,6 +173,17 @@ Concurrency: update requires `baseRevision` equal to the current revision; misma
 - Run `npm run build` in the repository root, then `npm --prefix server run start` (or compile with `tsc` and run the JS) behind an HTTPS reverse proxy.
 - Set `PANOCRAFT_PUBLIC_URL`, `COOKIE_SECURE=true`, `TRUST_PROXY=true` and a strong `PANOCRAFT_SECRET`, and change the seed password (or create accounts without seeding).
 - Uploads and SQLite live in `PANOCRAFT_DATA_DIR`; back up that directory. Single-instance only (SQLite + local disk), which is enough for a self-hosted/community deployment. Horizontal scaling would need object storage and a shared database (not implemented).
+
+### Separately hosted frontend (GitHub Pages + cloud API)
+
+The static GitHub Pages build can talk to a remotely hosted Panocraft server instead of serving the frontend itself:
+
+1. Deploy the API over HTTPS (for example a small VPS, Fly.io or Render with a persistent volume; SQLite needs a real disk).
+2. Set `PANOCRAFT_PUBLIC_URL=https://api.example.com`, `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `TRUST_PROXY=true` on the API.
+3. Add the frontend origin to `CORS_ORIGINS` (the default list already includes `https://kondabattulabalachandra-creator.github.io`; add a custom domain if you use one).
+4. Build the frontend with `VITE_API_BASE=https://api.example.com` (GitHub Actions repository variable) or enter the server address in the app's sign-in dialog under **Cloud server address**. That value is stored in `localStorage` (`panocraft-api-base`).
+
+Note: `SameSite=None` cookies are third-party cookies when the API lives on a different site than the frontend. Browsers that block third-party cookies (Chrome's default in many profiles) will not send `pc_session` in that setup, so sign-in appears to succeed and then forgets the session. Same-site hosting (frontend served by the backend, or a custom domain with the API on a subdomain and `SameSite=Lax`) is the most reliable deployment. A future managed Supabase backend (`docs/DECISIONS.md` ADR-016) is one option for a static frontend without running a Node server.
 
 ## Known limitations
 

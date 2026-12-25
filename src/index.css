@@ -21,7 +21,7 @@
 .scene-card[draggable="true"]{cursor:grab}.scene-card[draggable="true"]:active{cursor:grabbing}.connection-drop-active{outline:3px solid #84bd91;outline-offset:-4px}.connection-drop-active::after{content:"";position:absolute;inset:9px;z-index:14;border:2px dashed #a9ddb5;border-radius:9px;pointer-events:none}.connection-drop-overlay{position:absolute;inset:0;z-index:18;display:grid;place-items:center;pointer-events:none;background:rgba(16,35,23,.25)}.connection-drop-card{display:flex;flex-direction:column;align-items:center;gap:7px;padding:20px 26px;border:1px solid rgba(216,244,222,.64);border-radius:14px;background:rgba(23,48,32,.94);box-shadow:0 15px 40px rgba(0,0,0,.28);color:#f6fff7;text-align:center}.connection-drop-card strong{font-size:15px;font-weight:700}.connection-drop-card>span:last-child{color:#c2d9c8;font-size:11px}.connection-drop-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#8bc59a;color:#173020;font-size:27px;line-height:1;font-weight:400}
 
 
-/* Luxee360 Studio: compact, production-focused editor workspace. */
+/* Panocraft Studio: compact, production-focused editor workspace. */
 .topbar { height: 62px; flex-basis: 62px; padding: 0 17px; gap: 14px; }
 .brand-lockup { width: 183px; min-width: 183px; gap: 9px; }
 .brand-mark { width: 35px; height: 35px; flex: 0 0 35px; position: relative; display: grid; place-items: center; color: #486e5b; border: 1px solid #d6e2d7; border-radius: 10px; background: linear-gradient(145deg, #f7faf5, #eaf1e9); }
@@ -80,7 +80,7 @@
 }
 
 
-/* Luxe Growth brand system: warm ivory surfaces, bronze/gold accents, and parent-site typography. */
+/* Panocraft Studio palette: warm ivory surfaces with teal/gold accents. */
 :root {
   --black: #10100f;
   --black-soft: #171614;

@@ -9,7 +9,7 @@ export const SESSION_COOKIE = 'pc_session';
 export function setSessionCookie(res: Response, config: Config, token: string, maxAgeMs: number): void {
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: config.cookieSameSite,
     secure: config.cookieSecure,
     path: '/',
     maxAge: maxAgeMs,
@@ -17,7 +17,7 @@ export function setSessionCookie(res: Response, config: Config, token: string, m
 }
 
 export function clearSessionCookie(res: Response, config: Config): void {
-  res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, path: '/' });
+  res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: config.cookieSameSite, secure: config.cookieSecure, path: '/' });
 }
 
 export function sessionTokenFromRequest(req: Request): string {

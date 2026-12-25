@@ -44,6 +44,8 @@ export interface Config {
   publicUrl: string;
   corsOrigins: string[];
   cookieSecure: boolean;
+  /** SameSite attribute for session and tour-unlock cookies. `none` requires COOKIE_SECURE=true. */
+  cookieSameSite: 'lax' | 'none';
   maxUploadBytes: number;
   adminEmails: string[];
   webDir: string | null;
@@ -98,8 +100,21 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   const host = overrides.host ?? env.HOST ?? '127.0.0.1';
   const maxUploadMb = overrides.maxUploadBytes !== undefined ? Math.floor(overrides.maxUploadBytes / (1024 * 1024)) : (Number(env.MAX_UPLOAD_MB) || 64);
   const publicUrl = (overrides.publicUrl ?? env.PANOCRAFT_PUBLIC_URL ?? '').replace(/\/+$/, '');
-  const corsOrigins = overrides.corsOrigins ?? (env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:4310,http://127.0.0.1:4310')
+  const defaultCorsOrigins = [
+    'http://localhost:5173', 'http://127.0.0.1:5173',
+    'http://localhost:4173', 'http://127.0.0.1:4173',
+    'http://localhost:4310', 'http://127.0.0.1:4310',
+    'https://kondabattulabalachandra-creator.github.io',
+  ].join(',');
+  const corsOrigins = overrides.corsOrigins ?? (env.CORS_ORIGINS || defaultCorsOrigins)
     .split(',').map((item) => item.trim().replace(/\/+$/, '')).filter(Boolean);
+  const cookieSecure = overrides.cookieSecure ?? boolEnv(env.COOKIE_SECURE, false);
+  const requestedSameSite = (overrides.cookieSameSite ?? env.COOKIE_SAMESITE ?? 'lax').trim().toLowerCase();
+  let cookieSameSite: 'lax' | 'none' = requestedSameSite === 'none' ? 'none' : 'lax';
+  if (cookieSameSite === 'none' && !cookieSecure) {
+    console.warn('[panocraft] COOKIE_SAMESITE=none requires COOKIE_SECURE=true; falling back to SameSite=Lax.');
+    cookieSameSite = 'lax';
+  }
   const adminEmails = overrides.adminEmails ?? (env.PANOCRAFT_ADMIN_EMAILS || env.PANOCRAFT_ADMIN_EMAIL || '')
     .split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
 
@@ -115,7 +130,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     secret: overrides.secret ?? env.PANOCRAFT_SECRET ?? readOrCreateSecret(dataDir),
     publicUrl,
     corsOrigins,
-    cookieSecure: overrides.cookieSecure ?? boolEnv(env.COOKIE_SECURE, false),
+    cookieSecure,
+    cookieSameSite,
     maxUploadBytes: maxUploadMb * 1024 * 1024,
     adminEmails,
     webDir,

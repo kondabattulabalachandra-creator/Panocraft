@@ -12,7 +12,8 @@
     "server:start": "npm --prefix server run start",
     "server:seed": "npm --prefix server run seed",
     "server:test": "npm --prefix server test",
-    "server:typecheck": "npm --prefix server run typecheck"
+    "server:typecheck": "npm --prefix server run typecheck",
+    "smoke:platform": "node scripts/smoke-platform.mjs"
   },
   "dependencies": {
     "exifr": "^7.1.3",
